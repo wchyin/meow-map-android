@@ -29,7 +29,7 @@ import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ObservationScreen(state: MeowState, vm: MeowViewModel, onLogin: () -> Unit, onMapRecord: (String) -> Unit) {
+fun ObservationScreen(state: MeowState, vm: MeowViewModel, onLogin: () -> Unit, onNew: () -> Unit, onMapRecord: (String) -> Unit) {
     var source by rememberSaveable { mutableStateOf("全部") }
     var field by rememberSaveable { mutableStateOf("全部字段") }
     var missing by rememberSaveable { mutableStateOf(false) }
@@ -77,7 +77,7 @@ fun ObservationScreen(state: MeowState, vm: MeowViewModel, onLogin: () -> Unit, 
             EmptyState("登录后记录观察手记", if (cn.edu.meowmap.BuildConfig.MEOW_LOCAL_MODE) "记录仅在此设备保存" else "云端观察可供其他用户浏览")
             Button(onClick = onLogin, modifier = Modifier.fillMaxWidth()) { Text("登录 / 注册") }
         } else {
-            Button(onClick = { editorId = "new" }, enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("new_observation")) {
+            Button(onClick = onNew, enabled = !state.busy, modifier = Modifier.fillMaxWidth().testTag("new_observation")) {
                 Icon(Icons.Outlined.Add, null); Spacer(Modifier.width(6.dp)); Text("新增观察")
             }
             OutlinedTextField(query, { query = it }, modifier = Modifier.fillMaxWidth().testTag("observation_search"), singleLine = true,
@@ -130,7 +130,7 @@ fun ObservationScreen(state: MeowState, vm: MeowViewModel, onLogin: () -> Unit, 
     }
     if (editorId != null && state.user != null) key(editorId) {
         val existing = state.observations.find { it.id == editorId }
-        if (editorId == "new" || existing != null) ObservationEditor(existing, state.busy, state.cats, vm,
+        if (existing != null) ObservationEditor(existing, state.busy, state.cats, vm,
             onDismiss = { editorId = null }, onSave = { vm.saveObservation(it) { editorId = null } })
         else AlertDialog(onDismissRequest = { editorId = null }, title = { Text("手记已不存在") },
             confirmButton = { TextButton(onClick = { editorId = null }) { Text("返回列表") } })

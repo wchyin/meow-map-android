@@ -70,6 +70,7 @@ fun MeowApp(vm: MeowViewModel) {
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
     fun withAccount(action: () -> Unit) { if (state.user == null) auth = true else action() }
+    val newObservation: () -> Unit = { withAccount { editorId = "new" } }
     val detail = state.allRecords.find { it.record.id == detailId }
     BackHandler(enabled = editorId == null && (detailId != null || page != Page.MAP)) {
         if (detailId != null) detailId = null else page = Page.MAP
@@ -138,7 +139,7 @@ fun MeowApp(vm: MeowViewModel) {
                         else -> screenState.SaveableStateProvider(page.name) {
                             when (page) {
                                 Page.MAP -> DiscoveryScreen(state, vm, onRecord = { detailId = it }, onLogin = { auth = true },
-                                    onDates = { dates = true }, onNew = { withAccount { editorId = "new" } },
+                                    onDates = { dates = true }, onNew = newObservation,
                                     targetId = mapRecordId, targetRequest = mapRequest)
                                 Page.PUBLIC -> Column(Modifier.fillMaxSize().padding(16.dp)) {
                                     SectionTitle("公开观察")
@@ -146,7 +147,7 @@ fun MeowApp(vm: MeowViewModel) {
                                     PublicObservations(state, vm, ::locateRecord)
                                 }
                                 Page.MINE -> key(state.user?.id) {
-                                    ObservationScreen(state, vm, onLogin = { auth = true }, onMapRecord = { detailId = it })
+                                    ObservationScreen(state, vm, onLogin = { auth = true }, onNew = newObservation, onMapRecord = { detailId = it })
                                 }
                                 Page.CATS -> key(state.user?.id) {
                                     CatsScreen(state, vm, onLogin = { auth = true }, onRecord = ::locateRecord, requestedCatId = catToOpen, onRequestHandled = { catToOpen = null })
@@ -257,7 +258,7 @@ private fun ProfileScreen(state: MeowState, vm: MeowViewModel, onLogin: () -> Un
             }
         }
         if (!BuildConfig.MEOW_LOCAL_MODE) DataTools(state, vm)
-        Text("版本 ${BuildConfig.VERSION_NAME}\n与桌面喵喵地图共享云端数据；离线可查看缓存。", color = Muted, style = MaterialTheme.typography.bodySmall)
+        Text("版本 ${BuildConfig.VERSION_NAME}\n喵喵地图共享云端数据；离线可查看缓存。", color = Muted, style = MaterialTheme.typography.bodySmall)
     }
     if (rename) AlertDialog(onDismissRequest = { if (!state.busy) rename = false }, title = { Text("编辑个人资料") },
         text = {

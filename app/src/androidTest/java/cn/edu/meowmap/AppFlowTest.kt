@@ -14,13 +14,17 @@ class AppFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @After fun captureFinalState() {
+        capture("flow-final")
+        compose.onRoot().printToLog("MeowFlow")
+    }
+
+    private fun capture(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val dir = File(instrumentation.targetContext.getExternalFilesDir(null), "screenshots").apply { mkdirs() }
         instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->
-            File(dir, "flow-final.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
             bitmap.recycle()
         }
-        compose.onRoot().printToLog("MeowFlow")
     }
 
     @Test fun registerPublishDiscussAndDelete() {
@@ -46,23 +50,10 @@ class AppFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("new_record").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("观察记录", useUnmergedTree = true).performClick()
         compose.onNodeWithTag("new_observation").performClick()
-        compose.onNodeWithTag("observation_place").performTextInput("手记测试地点")
-        compose.onNodeWithTag("observation_name").performScrollTo().performTextInput("手记$title")
-        compose.onNodeWithTag("observation_save").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithTag("observation_save").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("observation_search").performTextInput("手记测试地点")
-        compose.onNodeWithText("手记$title").performClick()
-        compose.onNodeWithTag("observation_count").performScrollTo().performTextClearance()
-        compose.onNodeWithTag("observation_count").performTextInput("3")
-        compose.onNodeWithTag("observation_save").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("3 只").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("删除").performClick()
-        compose.onNodeWithTag("confirm_delete_observation").performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText("手记$title").fetchSemanticsNodes().isEmpty() && compose.onAllNodesWithTag("confirm_delete_observation").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithTag("nav_map").performClick()
-        compose.onNodeWithTag("new_record").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText("已恢复草稿").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("record_title").assertTextContains("草稿$title")
+        compose.onNodeWithTag("observation_save").assertDoesNotExist()
+        capture("history-new-observation")
         compose.onNodeWithTag("record_title").performTextClearance()
         compose.onNodeWithTag("record_title").performTextInput(title)
         compose.onNodeWithTag("record_description").performTextInput("今天在图书馆前见到")
@@ -72,6 +63,12 @@ class AppFlowTest {
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("已选：", substring = true)).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("save_record").performClick()
         compose.waitUntil(15_000) { compose.onAllNodesWithTag("save_record").fetchSemanticsNodes().isEmpty() }
+        // Publishing from observation history returns there and refreshes its list.
+        compose.onNodeWithTag("new_observation").assertExists()
+        compose.onNodeWithTag("observation_search").performTextInput(title)
+        compose.onNodeWithTag("observation_list").performScrollToNode(hasText(title))
+        compose.onNodeWithText(title).assertExists()
+        compose.onNodeWithTag("nav_map").performClick()
         compose.onNodeWithTag("toggle_map_list").performClick()
         compose.onNodeWithTag("record_list").performScrollToNode(hasText(title))
         compose.onNodeWithText(title).performClick()
@@ -82,5 +79,8 @@ class AppFlowTest {
         compose.onNodeWithContentDescription("删除记录").performClick()
         compose.onNodeWithTag("confirm_delete_record").performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithTag("new_record").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("nav_profile").performClick()
+        compose.onNodeWithText("版本 ${BuildConfig.VERSION_NAME}\n喵喵地图共享云端数据；离线可查看缓存。").assertExists()
+        capture("profile-cloud-description")
     }
 }
